@@ -1,21 +1,23 @@
-# Updated Thesis Working Plan and Results for Professor Meeting
+# Enterprise-Lite Terraform and OpenTofu Evaluation for Professor Meeting
 
 ## 1. Thesis focus
 
 ### Proposed title
 
-**Applied Evaluation of Terraform-to-OpenTofu Migration and Multi-Cloud Extensibility**
+**Applied Evaluation of Terraform-to-OpenTofu Migration Using an Enterprise-Lite Multi-Cloud Infrastructure**
 
 ### Practical problem
 
-The thesis studies a realistic company scenario. A company already manages infrastructure with Terraform and wants to evaluate OpenTofu as an alternative Infrastructure-as-Code (IaC) solution without rewriting its existing infrastructure definitions or losing compatibility with its workflows.
+The thesis studies a realistic company scenario. A company already manages modular infrastructure with Terraform and wants to evaluate OpenTofu as an alternative Infrastructure-as-Code (IaC) solution without rewriting its existing definitions or losing compatibility with established workflows. The main evaluated artifact is now the **enterprise-lite architecture**, which transfers professional patterns from the professor-provided Azure reference into bounded AWS and GCP implementations.
 
 The implementation evaluates whether:
 
 - existing Terraform configuration and state can be used by OpenTofu;
-- both tools can deploy the same infrastructure reliably;
+- both tools can deploy the same enterprise-style AWS infrastructure reliably;
 - the same engineering approach can be extended from AWS to GCP; and
 - common module interfaces and operational processes can be standardized even when cloud resources remain provider-specific.
+
+The earlier baseline remains important as the development foundation and as the direct state-handoff case. The enterprise-lite case is the principal operational result because it adds private networking, workload identity, least-privilege storage access, replaceable compute, lifecycle governance, and live health verification.
 
 This focus responds to the professor's recommendation to reduce the research questions, make the company use case central, investigate Terraform-to-OpenTofu migration, define measurable criteria, and avoid an oversized security or policy-as-code experiment.
 
@@ -51,8 +53,9 @@ The work is an applied **Design Science Research** study supported by a controll
 
 The designed artifact consists of:
 
-- a modular AWS reference implementation;
-- a bounded GCP extension;
+- a modular AWS baseline and direct Terraform-to-OpenTofu migration case;
+- a 29-resource-instance AWS enterprise-lite implementation derived from industry patterns;
+- a bounded GCP enterprise-lite extension for network, identity, IAM, firewall, and protected storage;
 - scripts for repeatable deployment, verification, idempotence, destruction, and cleanup;
 - a CI workflow for non-credentialed validation;
 - a Terraform-to-OpenTofu state-handoff procedure; and
@@ -132,7 +135,7 @@ The same lifecycle was executed with the `tofu` command for OpenTofu.
 
 ### Phase 4 - CI/CD integration
 
-GitHub Actions was added to run formatting, initialization, and validation without cloud credentials or billable deployment. The AWS configuration is checked with Terraform and OpenTofu. The Azure configuration from the feasibility attempt is also validated.
+GitHub Actions was added to run formatting, initialization, and validation without cloud credentials or billable deployment. The original AWS, GCP, and Azure configurations plus the AWS and GCP enterprise-lite environments are checked with Terraform and OpenTofu. Shell syntax is also checked for the experiment and verification scripts. The final pushed workflow completed successfully with all 11 jobs passing, including Enterprise AWS Terraform/OpenTofu and Enterprise GCP Terraform/OpenTofu validation.
 
 Credentialed cloud apply and destroy operations remain controlled local experiments because they depend on cloud accounts, can incur cost, and require immediate cleanup.
 
@@ -233,15 +236,92 @@ An earlier handoff attempt was interrupted when the live AWS resources disappear
 
 ### Phase 7 - Enterprise-lite multi-cloud case
 
-The professor-provided Azure project was used as an industry reference for architectural patterns rather than copied feature for feature. A separate `enterprise-lite/` implementation was created so the validated baseline remained unchanged. The bounded AWS case adds private workload subnets, workload identity, least-privilege object-storage access, an S3 gateway endpoint, a launch template, and a one-instance Auto Scaling Group behind an Application Load Balancer. The GCP case applies the same architectural intent through a custom network, private-access subnet, service account, bucket IAM, protected versioned storage, and optional private compute.
+The professor-provided Azure project was treated as an industry reference rather than copied feature for feature. Its principal patterns were separated networking, private workloads, workload identity, least-privilege access, replaceable compute, protected storage, lifecycle governance, and post-deployment automation. Expensive Azure Firewall, Virtual WAN, VPN, virtual desktop, premium profile-storage, monitoring, and Windows-domain services were deliberately excluded. A separate `enterprise-lite/` directory preserves the earlier baseline and makes the extension independently reproducible.
 
-The formal AWS enterprise runner executes the same lifecycle for both tools and accepts a trial only when all eight phases return exit code zero. Three Terraform and three OpenTofu trials passed apply, live target/HTTP verification, no-change idempotence, destroy, and independent cleanup. Median apply time was 161.087 seconds for Terraform and 164.148 seconds for OpenTofu; median destroy time was 354.925 and 360.418 seconds respectively. OpenTofu initialization was higher because every trial intentionally began from the committed Terraform-form lock file and included registry-lock translation relevant to migration. The small sample supports functional equivalence for this case, not a universal speed ranking.
+#### AWS enterprise-lite architecture
 
-Cross-provider analysis counted 25 Terraform-language files and 25 provider resource blocks in AWS, compared with 21 files and seven resource blocks in GCP. There were zero Terraform-specific versus OpenTofu-specific resource-code forks: each provider implementation is shared by both tools. Resource schemas remain cloud-specific, while module composition, naming, inputs/outputs, workload-identity intent, storage protection, lifecycle workflow, idempotence, and cleanup conventions are reused.
+The AWS case is the primary enterprise experiment. It creates 29 managed resource instances from 25 source resource blocks and one AMI data source. The root configuration composes five modules:
+
+| Module | Implemented capability | Enterprise purpose |
+|---|---|---|
+| Network | VPC, two public subnets, two private subnets, separate route tables, Internet Gateway, S3 gateway endpoint | Separate public entry points from private workloads and avoid a paid NAT Gateway |
+| Identity | EC2 IAM role, restricted S3 policy, instance profile | Use workload identity instead of embedded cloud credentials |
+| Storage | Private S3 bucket, ownership enforcement, public-access block, AES-256 encryption, versioning, seven-day non-current-version expiry | Protect data and demonstrate lifecycle governance |
+| Load balancer | Restricted security group, public ALB, listener, target group, HTTP health check | Provide one controlled public entry point and route only to healthy targets |
+| Compute | Workload security group, launch template, encrypted disk, one-instance Auto Scaling Group | Represent private and replaceable compute rather than a manually maintained server |
+
+The EC2 workload has no public IP address. Its security group accepts port 80 only from the load balancer security group. The Auto Scaling Group is deliberately fixed at one `t3.micro`; this tests template-based replacement and lifecycle management, not load-based scaling. The launch template starts a small deterministic web service used only for infrastructure verification.
+
+#### What the AWS verification proves
+
+The deployment verifier does not accept a successful `apply` as sufficient evidence. It waits for an Auto Scaling instance and a healthy load-balancer target, confirms that the instance has no public IP, confirms that an IAM instance profile is attached, checks all four S3 public-access-block flags, checks bucket versioning, and requests the load-balancer URL for the expected page text. The second plan must return detailed exit code `0`, meaning no changes are required. Destroy must succeed, after which independent AWS queries must find zero tagged enterprise VPCs, zero active enterprise instances, and zero enterprise load balancers.
+
+The experiment does not claim to have tested load-based scaling or application-level S3 transfer from the instance. The S3 endpoint and IAM policy were created and inspected, while the live verification covered the attached identity, storage controls, target health, private addressing, and end-to-end HTTP path.
+
+#### Controlled Terraform/OpenTofu experiment
+
+The formal runner performs the same eight measured stages for both tools:
+
+```text
+init -> validate -> plan -> apply -> verify -> idempotence -> destroy -> cleanup
+```
+
+A run is included only when every stage returns exit code zero. Three Terraform trials and three OpenTofu trials met that rule. An early verifier pilot and an expired-SSO attempt are retained as excluded evidence rather than mixed into the successful timing sample.
+
+#### GCP enterprise-lite extension
+
+The GCP case implements the same architectural intent through four modules: custom networking, protected Cloud Storage, a keyless service account with bucket-level IAM, and optional private compute. The completed OpenTofu pilot deployed six network, subnet, firewall, identity/IAM, and storage resource instances with compute disabled, produced a no-change idempotence result, destroyed all six resources, and passed cleanup verification. Terraform and OpenTofu both pass enterprise GCP initialization and validation in GitHub Actions.
+
+GCP is therefore a bounded second-provider extension, not a feature-for-feature copy of AWS. It does not have formal three-run timing groups, a deployed VM, or a load balancer. The stronger operational comparison belongs to AWS; the GCP evidence supports extensibility of structure, security intent, and workflow.
+
+#### Reuse and provider-specific effort
+
+Cross-provider analysis counted 25 Terraform-language files and 571 lines in AWS, compared with 21 files and 303 lines in GCP. AWS contains 25 provider resource blocks and GCP seven. There are zero Terraform-specific versus OpenTofu-specific resource-code forks: Terraform and OpenTofu consume the same AWS files and the same GCP files. Concrete resource blocks remain provider-specific, but module composition, naming, typed inputs and outputs, workload-identity intent, storage protection, lifecycle workflow, idempotence, and cleanup conventions are reused.
 
 ## 5. Results
 
-### 5.1 AWS operational comparison
+### 5.1 Primary result: AWS enterprise-lite comparison
+
+| Experimental control | Value |
+|---|---|
+| Terraform version | `1.5.7` |
+| OpenTofu version | `1.10.7` |
+| AWS provider | `5.100.0` |
+| Region | `eu-central-1` |
+| Cache condition | Warm |
+| Included trials | 3 per tool |
+| Managed resource instances per deployment | 29 |
+| Tool-specific infrastructure copies | 0 |
+
+Each duration is wall-clock time from immediately before the command began until it ended, including local processing, network communication, AWS API work, and AWS-managed waiting. The three successful values were sorted and the middle value was reported as the median. The range shows the lowest and highest successful measurement.
+
+| Phase | Terraform median (range), s | OpenTofu median (range), s | Observation |
+|---|---:|---:|---|
+| Initialize | 1.090 (1.011–1.121) | 9.579 (8.864–13.530) | OpenTofu included translation from the committed Terraform-form lock metadata |
+| Validate | 2.023 (1.920–2.035) | 1.517 (1.497–1.552) | Both validated successfully in all included trials |
+| Plan | 3.857 (3.483–4.381) | 2.949 (2.603–3.021) | Both produced the expected creation plan |
+| Apply | 161.087 (160.726–163.646) | 164.148 (158.194–179.440) | Median difference was 3.061 seconds; AWS creation time dominated |
+| Live verification | 27.794 (27.281–28.233) | 27.528 (17.305–27.768) | Both passed private-instance, identity, target-health, S3-control, and HTTP checks |
+| Idempotence plan | 7.091 (6.171–9.043) | 5.328 (5.188–6.773) | Every included second plan returned exit code `0` |
+| Destroy | 354.925 (352.056–385.068) | 360.418 (352.264–377.799) | ALB/Auto Scaling draining and AWS deletion dominated |
+| Cleanup verification | 1.898 (1.892–1.939) | 1.973 (1.940–2.012) | Every included cleanup check passed |
+| Complete lifecycle | 560.914 (558.529–590.328) | 588.386 (555.812–588.992) | Descriptive result only; not evidence of universal speed superiority |
+
+| Reliability result | Terraform | OpenTofu |
+|---|---:|---:|
+| Included complete trials | 3 | 3 |
+| Successful complete trials | 3 | 3 |
+| Success rate within included trials | 100% | 100% |
+| Successful live verifications | 3 | 3 |
+| No-change idempotence plans | 3 | 3 |
+| Successful destroys | 3 | 3 |
+| Successful final cleanup checks | 3 | 3 |
+
+The principal enterprise result is functional equivalence for the tested case. The same source created the same architecture, both tools passed the same live checks, both converged to no changes, and both removed the environment. The small timing differences cannot establish a general performance winner because there were only three runs per tool and the slow phases were strongly influenced by AWS control-plane behavior.
+
+OpenTofu initialization was intentionally measured from the committed Terraform-form dependency lock file. Its higher initialization median therefore includes registry-lock translation relevant to a migration scenario. This should not be presented as a general OpenTofu startup penalty under every workflow.
+
+### 5.2 Supporting result: original AWS baseline comparison
 
 | Item | Value |
 |---|---|
@@ -276,7 +356,9 @@ The timings are wall-clock seconds from immediately before a phase started until
 
 The main result is functional equivalence for the bounded AWS use case. Both tools completed every included trial, produced no-change second plans, passed deployment verification, and cleaned up successfully. The timing results are descriptive only. Three trials in one region on one computer are not sufficient to establish general performance superiority, and apply, verification, and destroy times include AWS control-plane latency.
 
-### 5.2 Answers currently supported by the evidence
+The baseline result is retained as supporting evidence and as the foundation for the direct state-handoff experiment. The enterprise-lite dataset above is the primary operational result because it covers more company-relevant resource categories.
+
+### 5.3 Answers currently supported by the evidence
 
 #### RQ1 - Migration and compatibility
 
@@ -290,25 +372,31 @@ Supported conclusion: for this artifact, tool versions, and local-state workflow
 
 #### RQ2 - Operational comparison
 
-- Both tools achieved 100% success and idempotence in the three included AWS trials.
-- Both passed the same functional verification and cleanup rules.
+- In the primary enterprise-lite case, both tools achieved 100% success and idempotence across three included trials each.
+- Both passed the same checks for a private Auto Scaling workload, healthy load-balancer target, attached workload identity, protected storage, expected web response, destruction, and cleanup.
+- Terraform and OpenTofu median enterprise apply times were 161.087 and 164.148 seconds; median destroy times were 354.925 and 360.418 seconds.
 - Observed median phase times differed, but the small sample and cloud latency prevent a universal speed claim.
 
-Supported conclusion: OpenTofu was a functionally equivalent alternative to Terraform for the tested AWS lifecycle. The experiment does not demonstrate that either tool is universally faster, more usable, or more reliable.
+Supported conclusion: OpenTofu was a functionally equivalent alternative to Terraform for both the original AWS baseline and the more representative enterprise-lite AWS lifecycle. The experiment does not demonstrate that either tool is universally faster, more usable, or more reliable.
 
 #### RQ3 - Multi-cloud extensibility
 
 - AWS and GCP resource blocks were provider-specific.
-- Network and storage module boundaries were retained.
+- Enterprise-lite architectures were implemented for both AWS and GCP, but AWS received the full six-trial comparison while GCP remained a bounded extension.
+- Network, identity, storage, and optional compute module boundaries were retained.
 - Typed inputs, outputs, naming intent, tags/labels, lifecycle steps, evidence collection, idempotence checks, and cleanup rules followed the same pattern.
 - Both tools executed the same GCP configuration without a tool-specific resource-code fork.
+- The enterprise GCP OpenTofu pilot created six resources, returned a no-change plan, destroyed all six, and passed cleanup; both engines passed GCP enterprise static CI validation.
 
 Supported conclusion: OpenTofu does not make AWS and GCP resources provider-neutral. It supports a standardized Terraform-compatible engineering workflow in which interfaces and processes can be reused while provider implementations remain cloud-specific.
 
 ## 6. Scope and limitations
 
 - The empirical work evaluates AWS and GCP, so the supported term is multi-cloud, not hybrid cloud.
-- GCP is a bounded network-and-storage extension rather than a feature-for-feature copy of AWS.
+- AWS enterprise-lite is the full operational case; GCP enterprise-lite is a bounded network, firewall, identity/IAM, and storage extension rather than a feature-for-feature copy of AWS.
+- GCP enterprise compute remained disabled, so no GCP VM/load-balancer performance comparison was made.
+- The AWS Auto Scaling Group was fixed at one instance; replacement was represented, but load-based scaling was not tested.
+- The AWS S3 endpoint and least-privilege policy were provisioned, but an application-level EC2-to-S3 transfer was not tested.
 - Azure deployment was blocked by the subscription and is reported only as a feasibility limitation.
 - Three warm-cache trials per tool provide descriptive evidence, not statistical generalization.
 - No user study was conducted, so usability and learning effort are not quantitatively measured.
@@ -320,16 +408,15 @@ Supported conclusion: OpenTofu does not make AWS and GCP resources provider-neut
 
 The implementation is complete for the proposed AWS/GCP scope. GCP and both enterprise-lite environments are included in GitHub Actions for backend-disabled Terraform/OpenTofu validation; cross-provider reuse is quantified; the successful state handoff is logged; and formal enterprise-lite comparison results are recorded.
 
-1. **Confirm the pushed GitHub Actions run is green.** CI performs static initialization and validation without cloud credentials or billable deployment.
-2. **Create meeting visuals.** Prepare the AWS/GCP architecture, experiment lifecycle, and median-duration chart with a small-sample warning.
-3. **Freeze scope after professor approval.** Do not add Azure, hybrid connectivity, a manual baseline, or a separate security experiment unless required.
-4. **Begin thesis writing.** Complete the methodology, literature review, artifact description, results, threats to validity, and final research-question answers.
+1. **Create meeting visuals.** Prepare the enterprise AWS/GCP architecture, experiment lifecycle, and enterprise median-duration chart with a small-sample warning.
+2. **Freeze scope after professor approval.** Do not add Azure, hybrid connectivity, a manual baseline, or a separate security experiment unless required.
+3. **Begin thesis writing.** Complete the methodology, literature review, enterprise artifact description, results, threats to validity, and final research-question answers.
 
 ## 8. Decisions requested from the professor
 
 1. Is the narrowed migration and operational-comparison focus appropriate for the thesis?
-2. Can AWS plus GCP be accepted as the complete multi-cloud scope, with hybrid cloud removed from the empirical claim?
-3. Is the bounded GCP network-and-storage extension sufficient to evaluate extensibility?
+2. Can the AWS enterprise-lite architecture be accepted as the primary operational artifact, with the original baseline retained as supporting/migration evidence?
+3. Can AWS plus the bounded GCP enterprise-lite extension be accepted as the complete multi-cloud scope, with hybrid cloud removed from the empirical claim?
 4. Is the completed direct Terraform-to-OpenTofu state handoff sufficient migration evidence?
 5. May security, secrets/state strategy, and policy-as-code remain background or theoretical discussion rather than separate experiments?
 6. May the manual-provisioning baseline be removed?
@@ -337,13 +424,13 @@ The implementation is complete for the proposed AWS/GCP scope. GCP and both ente
 
 ## 9. Short meeting summary
 
-> I evaluated a realistic company migration from Terraform to OpenTofu. I built a modular AWS reference architecture and ran three complete controlled lifecycle trials with each tool using the same configuration and AWS provider version. Both tools achieved 100% success, idempotence, verification, and cleanup in the included trials. The timing results are descriptive, and I do not claim general performance superiority.
+> I used the provided industry Azure Terraform project to identify company-relevant patterns and implemented them as an isolated, lower-cost enterprise-lite case. The AWS artifact contains public/private network separation, a private one-instance Auto Scaling workload, workload IAM identity, least-privilege S3 access, protected versioned storage with lifecycle governance, an S3 gateway endpoint, and a public Application Load Balancer with health checks. It creates 29 managed resource instances from five modules.
 >
-> I then tested multi-cloud extensibility with a bounded GCP network-and-storage implementation. Terraform and OpenTofu both completed its full lifecycle. The concrete cloud resource blocks were different, but the module interfaces, naming, inputs and outputs, validation, verification, idempotence, and cleanup approach were standardized.
+> I ran three complete enterprise-lite AWS trials with Terraform and three with OpenTofu using the same infrastructure source. All six included runs passed live verification, no-change idempotence, destruction, and final cleanup. Terraform/OpenTofu median apply times were 161.087/164.148 seconds and median destroy times were 354.925/360.418 seconds. These are descriptive results; the main finding is functional equivalence rather than a universal speed ranking.
 >
-> Finally, I completed a direct state-handoff experiment. Terraform created 19 AWS resources and a state containing 20 addresses. OpenTofu read the same state and outputs, returned a no-change plan with exit code zero, and then destroyed the Terraform-created resources. No infrastructure source-code changes were required. The main migration observation was the translation of provider lock metadata while retaining the provider version.
+> I also created a bounded GCP enterprise-lite extension using custom networking, private access, a keyless service account, least-privilege bucket IAM, firewall control, and protected versioned storage. Its OpenTofu pilot created six resources, produced a no-change plan, destroyed all six, and passed cleanup. Both Terraform and OpenTofu pass enterprise GCP CI validation. GCP is supporting extensibility evidence, while AWS is the full operational comparison.
 >
-> The evidence therefore supports bounded Terraform-to-OpenTofu migration compatibility, operational equivalence for the tested AWS artifact, and multi-cloud extensibility across AWS and GCP. It does not support a hybrid-cloud or broad security claim. I would like approval to freeze this implementation scope and begin the thesis writing phase.
+> The earlier direct state-handoff experiment remains the migration evidence: Terraform created the AWS baseline, OpenTofu read the same state and returned a no-change plan, and OpenTofu destroyed the Terraform-created resources. Together, the evidence supports bounded migration compatibility, enterprise-style AWS operational equivalence, and multi-cloud extensibility across AWS and GCP. It does not support a hybrid-cloud or universal-performance claim.
 
 ## 10. Evidence locations
 
@@ -373,4 +460,4 @@ The implementation is complete for the proposed AWS/GCP scope. GCP and both ente
 
 The thesis does not attempt to prove that OpenTofu is universally better than Terraform. It provides a reproducible, applied evaluation of whether OpenTofu can serve as an alternative IaC engine for a company with an existing Terraform codebase.
 
-Within the tested scope, OpenTofu used the same infrastructure definitions, successfully completed the same AWS and GCP workflows, read Terraform-created state without proposing infrastructure changes, and controlled the remaining lifecycle. The practical contribution is a documented migration procedure, controlled comparison, multi-cloud extension, limitations, and evidence package that a similar organization can use when evaluating an OpenTofu migration.
+Within the tested scope, OpenTofu used the same infrastructure definitions as Terraform, successfully completed the enterprise-style AWS lifecycle, read Terraform-created baseline state without proposing changes, and controlled the remaining lifecycle. The bounded GCP enterprise implementation shows how the same module boundaries, security intent, lifecycle method, and dual-tool workflow can be transferred while concrete provider resources remain different. The practical contribution is a documented migration procedure, an industry-inspired enterprise artifact, a controlled six-run comparison, a multi-cloud extension, explicit limitations, and a traceable evidence package that a similar organization can use when evaluating OpenTofu.
