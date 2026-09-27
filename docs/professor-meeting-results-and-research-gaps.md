@@ -17,11 +17,11 @@ The implementation evaluates whether:
 - the same engineering approach can be extended from AWS to GCP; and
 - common module interfaces and operational processes can be standardized even when cloud resources remain provider-specific.
 
-The earlier baseline remains important as the development foundation and as the direct state-handoff case. The enterprise-lite case is the principal operational result because it adds private networking, workload identity, least-privilege storage access, replaceable compute, lifecycle governance, and live health verification.
+The original baseline established the technical foundation of the study. In AWS, it implemented a modular VPC with two public subnets, one EC2 web server, an Application Load Balancer, and a protected S3 bucket. It was used to develop the repeatable deployment workflow, compare Terraform and OpenTofu, and complete the direct state-handoff experiment in which OpenTofu adopted infrastructure and state created by Terraform. A smaller GCP baseline then demonstrated that the same modular workflow could be extended to a second cloud provider.
 
-This focus responds to the professor's recommendation to reduce the research questions, make the company use case central, investigate Terraform-to-OpenTofu migration, define measurable criteria, and avoid an oversized security or policy-as-code experiment.
+The enterprise-lite implementation was developed separately so that the validated baseline and its evidence remained unchanged. It extends the AWS architecture with two private workload subnets, an EC2 IAM role and instance profile, least-privilege S3 permissions, an S3 gateway endpoint, a launch template, a one-instance Auto Scaling Group, storage lifecycle management, and stronger live deployment checks. The EC2 workload has no public IP and is reached only through the load balancer. A corresponding bounded GCP enterprise-lite implementation adds custom networking, private access, a keyless service account, bucket-level IAM, firewall controls, protected versioned storage, lifecycle management, and optional private compute. The AWS enterprise-lite case is the primary operational experiment, while the GCP case provides supporting evidence of multi-cloud extensibility.
 
-The empirical study covers **multi-cloud infrastructure through AWS and GCP**. It does not currently claim to evaluate hybrid cloud because no private or on-premises environment has been connected to the public-cloud infrastructure.
+This structure keeps the company migration scenario central and gives each research question measurable evidence: the baseline supports Terraform-to-OpenTofu migration and state compatibility, the AWS enterprise-lite trials support the operational comparison, and the GCP implementations support the multi-cloud extension analysis. The scope remains deliberately focused; it does not attempt a separate policy-as-code or broad security evaluation. The study evaluates multi-cloud infrastructure across AWS and GCP, but it does not claim hybrid-cloud validation because no private or on-premises environment was connected to either public cloud.
 
 ## 2. Research questions
 
@@ -235,6 +235,8 @@ OpenTofu reported `Destroy complete! Resources: 19 destroyed.` The local handoff
 An earlier handoff attempt was interrupted when the live AWS resources disappeared before the final plan. Its cause was not established, so it is retained as an excluded pilot and is not used as successful migration evidence. Repeating the experiment with explicit workspaces, an immediate state backup, checksum, saved outputs, and a fixed command order produced the valid result above.
 
 ### Phase 7 - Enterprise-lite multi-cloud case
+
+![Enterprise-lite AWS/GCP architecture, controlled lifecycle, and median-duration results](images/enterprise-lite-architecture-lifecycle-results.png)
 
 The professor-provided Azure project was treated as an industry reference rather than copied feature for feature. Its principal patterns were separated networking, private workloads, workload identity, least-privilege access, replaceable compute, protected storage, lifecycle governance, and post-deployment automation. Expensive Azure Firewall, Virtual WAN, VPN, virtual desktop, premium profile-storage, monitoring, and Windows-domain services were deliberately excluded. A separate `enterprise-lite/` directory preserves the earlier baseline and makes the extension independently reproducible.
 
