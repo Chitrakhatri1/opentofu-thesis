@@ -23,6 +23,7 @@ jobs:
           gcp-provider/scripts/*.sh
           enterprise-lite/aws/scripts/*.sh
           enterprise-lite/gcp/scripts/*.sh
+          hybrid-lite/scripts/*.sh
 
   opentofu:
     name: OpenTofu validation
@@ -210,6 +211,38 @@ jobs:
     defaults:
       run:
         working-directory: enterprise-lite/gcp/environments/gcp-enterprise-lite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.7
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  hybrid-lite-opentofu:
+    name: Hybrid-lite OpenTofu validation
+    runs-on: ubuntu-latest
+    env:
+      TF_DATA_DIR: .tofu-data
+    defaults:
+      run:
+        working-directory: hybrid-lite/environments/hybrid-lite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.7
+      - run: tofu init -backend=false
+      - run: tofu validate
+
+  hybrid-lite-terraform:
+    name: Hybrid-lite Terraform validation
+    runs-on: ubuntu-latest
+    env:
+      TF_DATA_DIR: .terraform-data
+    defaults:
+      run:
+        working-directory: hybrid-lite/environments/hybrid-lite
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

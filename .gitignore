@@ -20,3 +20,6 @@ override.tf.json
 # Private experiment logs may contain account IDs, resource IDs, and local paths.
 experiments/results/raw/*
 !experiments/results/raw/README.md
+
+# Local hybrid-lite pilot logs contain machine paths and Docker identifiers.
+hybrid-lite/results/*-pilot/

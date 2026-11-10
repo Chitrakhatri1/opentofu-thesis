@@ -18,6 +18,7 @@ experiments/
   results/processed/        Sanitized thesis datasets
 docs/                       Architecture and experiment documentation
 second-provider/            Bounded Azure network and storage extension
+hybrid-lite/                Connected Docker-based hybrid simulation
 legacy/                     Preserved initial proof-of-concept code
 .github/workflows/          CI validation
 ```
@@ -74,6 +75,16 @@ tofu destroy
 The S3 bucket uses `force_destroy = false` by default. Empty the bucket before destroy if test objects were uploaded.
 
 Never commit credentials, `terraform.tfvars`, plan files, state files, or raw logs containing account details.
+
+## Hybrid-lite simulation
+
+`hybrid-lite/` contains a small Docker-based pilot added after the primary AWS
+and GCP experiments. OpenTofu creates separate private and cloud-side networks,
+a private client, a cloud-side service, and a gateway attached to both zones.
+Automated verification proves that the client reaches the service through the
+gateway while direct cross-zone access remains unavailable. This is explicitly
+a connected local simulation; it is not evidence of a production hybrid cloud
+or real public-cloud private connectivity. See `hybrid-lite/README.md`.
 
 ## Second-provider implementation
 
