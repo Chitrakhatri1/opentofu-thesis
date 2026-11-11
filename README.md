@@ -2,7 +2,35 @@
 
 This directory contains the reproducible infrastructure artifact for comparing Terraform and OpenTofu.
 
-## Structure
+## Thesis-relevant material
+
+The following folders contain the implementation and evidence used directly in
+the thesis:
+
+1. `environments/aws-baseline/` and `modules/` contain the original AWS
+   baseline and the direct Terraform-to-OpenTofu state-handoff case.
+2. `enterprise-lite/aws/` contains the principal AWS enterprise-lite artifact,
+   including private networking, replaceable compute, workload identity,
+   protected storage, load balancing, deployment verification, and automated
+   trial execution.
+3. `enterprise-lite/gcp/` contains the GCP enterprise-lite extension used to
+   evaluate multi-cloud extensibility.
+4. `experiments/scripts/` contains the lifecycle automation, while
+   `experiments/results/processed/` contains the sanitized datasets and the
+   ten-trial Terraform/OpenTofu comparison.
+5. `hybrid-lite/` contains the supplementary Docker-based hybrid simulation,
+   its automated verification scripts, architecture description, and results.
+6. `docs/` contains the experimental protocol, metric definitions,
+   architecture description, migration record, and evidence register.
+7. `.github/workflows/validate.yml` performs continuous configuration
+   validation.
+
+The `second-provider/` Azure prototype and `legacy/` proof-of-concept code are
+retained for traceability but are not part of the principal empirical result.
+Raw provider output, state files, plans, credentials, and machine-specific logs
+are intentionally excluded from Git; sanitized evidence is committed instead.
+
+## Repository structure
 
 ```text
 modules/                    Reusable AWS modules
@@ -12,6 +40,10 @@ modules/                    Reusable AWS modules
   load-balancer/            Application Load Balancer, listener, target group
 environments/
   aws-baseline/             Root configuration used by both tools
+enterprise-lite/
+  aws/                      Principal enterprise-lite AWS artifact and runner
+  gcp/                      Enterprise-lite GCP extension
+gcp-provider/               Earlier GCP baseline implementation
 experiments/
   scripts/                  Experiment automation added in Phase 3
   results/raw/              Ignored raw command output
