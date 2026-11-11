@@ -1,4 +1,9 @@
-# Terraform and OpenTofu AWS Trial Analysis
+# Supporting AWS Baseline Trial Analysis
+
+> **Scope note:** This file reports the original three-trial baseline used for
+> development and migration support. It is not the final enterprise-lite
+> comparison. The authoritative principal result contains 10 successful trials
+> per tool and is reported in `enterprise-10-trial-summary.md`.
 
 ## 1. Purpose
 

@@ -2,64 +2,137 @@
 
 ## Purpose
 
-The enterprise-lite case extends the original baseline with patterns derived from the professor-provided industry Terraform reference. It tests whether the earlier Terraform/OpenTofu compatibility finding continues across identity, private networking, replaceable compute, least-privilege storage access, and lifecycle governance.
+The enterprise-lite case tests whether the Terraform-to-OpenTofu compatibility
+observed in the original baseline continues across a more company-relevant AWS
+architecture. The artifact adds public/private network separation, replaceable
+private compute, workload identity, least-privilege storage access, storage
+lifecycle governance, load balancing, and independent live verification.
 
-## Completed pilot evidence
+The AWS case is the principal repeated operational experiment. The GCP case is
+a bounded multi-cloud extension, and the Docker hybrid-lite case is a
+supplementary local connectivity simulation.
 
-### AWS OpenTofu pilot
+## Final AWS experiment
 
-- Planned and created 29 resource instances.
-- Used two public and two private subnets.
-- Created an S3 gateway endpoint without a NAT Gateway.
-- Created a workload IAM role and instance profile.
-- Created a launch template and Auto Scaling Group fixed at one private instance.
-- Passed deployment checks during the run.
-- Produced a no-change idempotence plan.
-- Destroyed the environment.
-- Final local state and independent AWS VPC, active-instance, ALB, and bucket counts were zero.
+The final descriptive dataset contains **10 successful complete lifecycle
+trials for Terraform and 10 for OpenTofu**. It combines the original three
+successful trials per tool with seven additional successful trials per tool
+executed on 10 November 2026.
 
-### GCP OpenTofu pilot
+All included trials used:
 
-- Created six network, firewall, identity, IAM, and storage resources with compute disabled.
-- Apply result: six added, zero changed, zero destroyed.
-- Idempotence exit code: zero; OpenTofu reported no changes.
-- Destroy result: six destroyed.
-- Final state was empty and cloud cleanup verification passed.
-- The deployment-verification capture file was empty, so the formal runner must capture that phase again before it is counted as a successful formal trial.
+- the same enterprise-lite `.tf` configuration;
+- AWS region `eu-central-1`;
+- a warm dependency-cache condition;
+- Terraform 1.5.7 or OpenTofu 1.10.7; and
+- AWS provider 5.100.0.
 
-## Formal comparison
+Every included trial measured eight stages:
 
-Formal AWS enterprise-lite results are stored in `experiments/results/processed/enterprise-comparison.csv`. A trial counts as successful only if initialization, validation, plan, apply, deployment verification, idempotence, destroy, and cleanup all return exit code zero.
+```text
+init -> validate -> plan -> apply -> live verification
+     -> idempotence plan -> destroy -> cleanup verification
+```
 
-`enterprise-terraform-trial-01` is retained as an excluded automation pilot. Apply, idempotence, destroy, and cleanup succeeded, but the first verifier attempted HTTP before the Auto Scaling target was healthy. The verifier was changed to wait for an `InService` instance and healthy target before testing HTTP. The run is not counted as a successful formal observation.
+A trial was included only when every required stage returned exit code zero.
+Complete lifecycle duration was calculated for each trial by adding the eight
+measured stages, after which the median of the 10 per-trial totals was reported.
 
-`enterprise-terraform-trial-04` is also excluded because the AWS SSO session expired before planning; no infrastructure was created. An initial OpenTofu invocation exposed that the runner attempted to select a workspace before initializing the OpenTofu provider cache. The runner now initializes first, then selects the isolated workspace and records provider metadata. That pre-execution automation check created no infrastructure and is not a performance observation.
+## Combined ten-trial durations
 
-The included dataset contains three successful Terraform trials (`02`, `03`, and `05`) and three successful OpenTofu trials (`02`, `03`, and `04`). Every included run passed initialization, validation, planning, apply, live deployment verification, no-change idempotence, destroy, and independent cleanup verification.
+| Phase | Terraform median (range), s | OpenTofu median (range), s | Difference based on medians |
+|---|---:|---:|---|
+| Initialize | 1.086 (0.999-1.375) | 11.492 (8.864-13.530) | OpenTofu 958.20% higher |
+| Validate | 2.042 (1.920-2.337) | 1.538 (1.471-7.173) | OpenTofu 24.68% lower |
+| Plan | 3.926 (3.483-4.715) | 2.956 (2.603-4.100) | OpenTofu 24.70% lower |
+| Apply | 162.366 (157.743-172.399) | 166.749 (158.194-179.440) | OpenTofu 2.70% higher |
+| Live verification | 27.807 (16.521-28.233) | 27.648 (16.748-28.053) | OpenTofu 0.57% lower |
+| Idempotence plan | 6.661 (6.171-9.043) | 5.444 (5.188-6.773) | OpenTofu 18.26% lower |
+| Destroy | 364.308 (343.997-385.068) | 362.233 (351.417-377.799) | OpenTofu 0.57% lower |
+| Cleanup verification | 2.048 (1.892-2.262) | 2.063 (1.940-3.234) | OpenTofu 0.76% higher |
+| Complete lifecycle | 571.063 (536.007-601.090) | 580.087 (554.613-602.004) | OpenTofu 1.58% higher |
 
-Times are wall-clock seconds. For each phase, the three measurements were sorted and the middle value was reported as the median. Ranges show the minimum and maximum successful observations.
+The percentage was calculated as:
 
-| Phase | Terraform median (range), s | OpenTofu median (range), s | OpenTofu relative to Terraform median |
-|---|---:|---:|---:|
-| Initialize | 1.090 (1.011–1.121) | 9.579 (8.864–13.530) | +778.8% |
-| Validate | 2.023 (1.920–2.035) | 1.517 (1.497–1.552) | -25.0% |
-| Plan | 3.857 (3.483–4.381) | 2.949 (2.603–3.021) | -23.5% |
-| Apply | 161.087 (160.726–163.646) | 164.148 (158.194–179.440) | +1.9% |
-| Verify | 27.794 (27.281–28.233) | 27.528 (17.305–27.768) | -1.0% |
-| Idempotence plan | 7.091 (6.171–9.043) | 5.328 (5.188–6.773) | -24.9% |
-| Destroy | 354.925 (352.056–385.068) | 360.418 (352.264–377.799) | +1.5% |
-| Cleanup verification | 1.898 (1.892–1.939) | 1.973 (1.940–2.012) | +4.0% |
-| Complete lifecycle | 560.914 (558.529–590.328) | 588.386 (555.812–588.992) | descriptive only |
+```text
+(Terraform median - OpenTofu median) / Terraform median * 100
+```
+
+A positive result from this formula means that the OpenTofu median was lower;
+a negative result means that it was higher. The table states the direction in
+words to avoid ambiguity.
+
+## Reliability and correctness
 
 | Reliability measure | Terraform | OpenTofu |
 |---|---:|---:|
-| Included trials | 3 | 3 |
-| Successful trials | 3 | 3 |
-| Successful idempotence checks | 3 | 3 |
-| Successful cleanup checks | 3 | 3 |
+| Included successful complete trials | 10 | 10 |
+| Successful live deployment verifications | 10 | 10 |
+| No-change idempotence plans (exit code `0`) | 10 | 10 |
+| Successful destroys | 10 | 10 |
+| Successful final cleanup checks | 10 | 10 |
 
-The infrastructure source did not change between the included Terraform and OpenTofu groups. The runner-order correction was committed before the OpenTofu group. OpenTofu initialization was intentionally measured from the committed Terraform-form dependency lock file on each trial, so its larger initialization median includes provider-registry lock translation relevant to the migration scenario. Apply, verification, destroy, and cleanup medians were close; with only three runs per tool, these values are descriptive and do not establish general performance superiority.
+Every included deployment passed checks for:
 
-## Interpretation boundary
+- a private Auto Scaling workload instance with no public IP address;
+- an attached IAM instance profile;
+- a healthy load-balancer target and expected HTTP response;
+- all four S3 public-access-block settings; and
+- enabled S3 versioning.
 
-The enterprise-lite case is company-inspired but remains a bounded experiment. It does not reproduce the Azure reference's managed firewall, Virtual WAN, VPN, virtual desktop, premium profile-storage, monitoring, or Windows-domain estate. It demonstrates transfer of engineering patterns rather than feature-for-feature cloud equivalence.
+Every included post-apply plan returned detailed exit code `0`. Every included
+trial destroyed all 29 managed runtime resource instances and passed the
+independent cleanup verifier. After the final trials, both tool workspaces
+contained zero managed instances.
+
+## Excluded attempts
+
+Three Terraform attempts are retained in the processed audit dataset but are
+excluded from the 10 complete observations:
+
+- Trial 01 was an early verifier pilot before HTTP-readiness retry behavior was
+  established.
+- Trial 04 stopped during planning after the AWS SSO credential expired; no
+  infrastructure was applied.
+- The first trial 06 attempt was stopped after apply because the local HTTP
+  allowlist contained an old public IP. Its resources were destroyed and
+  cleanup was verified before `06-repeat` was executed successfully.
+
+These are harness or credential events, not failures of Terraform to represent
+the architecture. They remain visible rather than being silently deleted.
+
+## Interpretation
+
+OpenTofu initialization includes repeated translation of the committed
+Terraform-form dependency-lock metadata. The higher initialization median is
+therefore an observed cost of this migration-oriented workflow, not a general
+claim that OpenTofu always initializes more slowly.
+
+Apply, verification, destruction, and complete-lifecycle medians were close.
+AWS load-balancer readiness, Auto Scaling health, target draining, and resource
+deletion dominated the longer stages. A same-commit sensitivity check over the
+seven new trials per tool produced complete-lifecycle medians that differed by
+only 0.948 seconds (0.17%). The strongest result is therefore functional
+equivalence for the tested architecture, rather than universal speed
+superiority by either tool.
+
+## Supporting multi-cloud evidence
+
+The GCP enterprise-lite OpenTofu pilot created six network, firewall, identity,
+IAM, and storage resource instances with compute disabled. It produced a
+no-change plan, destroyed all resources, and passed cleanup verification. Both
+Terraform and OpenTofu also initialize and validate the same GCP source in CI.
+This is extensibility evidence, not a second ten-trial performance benchmark.
+
+The detailed trial inventory, ranges, exclusion rules, and same-commit check
+are recorded in
+`experiments/results/processed/enterprise-10-trial-summary.md`. Trial-level
+data are stored in `experiments/results/processed/enterprise-comparison.csv`.
+
+## Scope boundary
+
+The enterprise-lite artifact is company-inspired but bounded. It does not
+reproduce managed firewalls, Virtual WAN, production VPN, virtual desktops,
+premium profile storage, monitoring platforms, or a Windows-domain estate.
+The Docker case simulates a private and cloud-side network locally and is not
+claimed as production hybrid-cloud validation.

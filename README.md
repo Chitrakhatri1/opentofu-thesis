@@ -25,10 +25,11 @@ the thesis:
 7. `.github/workflows/validate.yml` performs continuous configuration
    validation.
 
-The `second-provider/` Azure prototype and `legacy/` proof-of-concept code are
-retained for traceability but are not part of the principal empirical result.
-Raw provider output, state files, plans, credentials, and machine-specific logs
-are intentionally excluded from Git; sanitized evidence is committed instead.
+The Azure subscription limitation is documented as part of provider selection,
+but the undeployed Azure prototype and early proof-of-concept implementations
+are not included in the final artifact. Raw provider output, state files,
+plans, credentials, and machine-specific logs are intentionally excluded from
+Git; sanitized evidence is committed instead.
 
 ## Repository structure
 
@@ -49,9 +50,7 @@ experiments/
   results/raw/              Ignored raw command output
   results/processed/        Sanitized thesis datasets
 docs/                       Architecture and experiment documentation
-second-provider/            Bounded Azure network and storage extension
 hybrid-lite/                Connected Docker-based hybrid simulation
-legacy/                     Preserved initial proof-of-concept code
 .github/workflows/          CI validation
 ```
 
@@ -118,10 +117,10 @@ gateway while direct cross-zone access remains unavailable. This is explicitly
 a connected local simulation; it is not evidence of a production hybrid cloud
 or real public-cloud private connectivity. See `hybrid-lite/README.md`.
 
-## Second-provider implementation
+## Provider scope
 
-The bounded Azure extensibility case is implemented under `second-provider/`.
-It creates a resource group, virtual network, subnet, and secure storage account
-and is validated by CI with both Terraform and OpenTofu. See
-`second-provider/README.md` for authentication, deployment, verification, and
-cleanup steps.
+AWS is the full repeated operational case. GCP provides the deployed
+multi-cloud extensibility evidence. An Azure deployment was attempted during
+provider selection but was blocked by Free Trial subscription restrictions;
+the limitation is recorded in the evidence documents rather than retaining an
+unevaluated implementation in the final artifact.

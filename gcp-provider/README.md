@@ -31,7 +31,7 @@ gcloud billing projects describe "$(gcloud config get-value project)"
 ## Configure
 
 ```bash
-cd /Users/chitrakhatri/Documents/Thesis_Code/Aws/gcp-provider/environments/gcp-baseline
+cd gcp-provider/environments/gcp-baseline
 cp terraform.tfvars.example terraform.tfvars
 ```
 

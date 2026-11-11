@@ -1,6 +1,8 @@
 # Experiment Protocol
 
-Status: Protocol implemented by `experiments/scripts/run-trial.sh` for controlled AWS baseline trials.
+Status: Protocol implemented by the baseline and enterprise-lite trial runners.
+The original baseline contains three successful trials per tool; the principal
+enterprise-lite comparison contains 10 successful complete trials per tool.
 
 Each trial must record:
 
@@ -35,4 +37,7 @@ Use separate local plugin-data directories (`.tofu-data` and `.terraform-data`) 
 10. Verify empty local state and absence of live tagged AWS resources.
 11. Store private raw logs locally and append a sanitized summary row.
 
-Use a consistent cache-condition label across the comparison dataset. Run at least three successful trials per tool, never concurrently.
+Use a consistent cache-condition label across the comparison dataset. Execute
+trials sequentially, never concurrently. The final enterprise-lite population
+target is 10 successful complete trials per tool; excluded attempts remain in
+the audit dataset with their failure stage and exit codes.
