@@ -147,6 +147,16 @@ the corrected live check passed for both tools. The cleanup check was also
 changed to use list APIs so an authentication or API error cannot be mistaken
 for successful resource deletion.
 
+The live verifier checks that the named firewall rule exists; it does not
+inspect its allowed port or source range, send traffic through it, or test a
+storage operation as the service account. The no-change plan output was saved,
+but its shell exit code was observed during execution rather than written to
+a separate exit-code file. On 2 December 2026, the preserved local Terraform
+and OpenTofu workspaces were rechecked with `terraform state list` and
+`tofu state list`, respectively. Both commands exited successfully and listed
+no state addresses. This recheck concerns local state; the separate cleanup
+verifier checks selected resources through GCP APIs.
+
 This adds a credentialed Terraform GCP lifecycle and independently repeated
 OpenTofu live verification to the earlier static CI checks. It is still a
 bounded second-provider test, **not** a ten-trial GCP performance benchmark

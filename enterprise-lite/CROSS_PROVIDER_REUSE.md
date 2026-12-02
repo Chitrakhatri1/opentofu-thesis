@@ -5,13 +5,16 @@
 | Measure | AWS enterprise-lite | GCP enterprise-lite |
 |---|---:|---:|
 | Terraform-language files | 25 | 21 |
-| Terraform-language lines | 571 | 303 |
+| Terraform-language lines | 573 | 303 |
 | Provider resource blocks | 25 | 7 |
 | Data-source blocks | 1 | 0 |
 | Root module calls | 5 | 4 |
 | Tool-specific resource-code copies | 0 | 0 |
 
 Counts were produced from the committed `enterprise-lite` source with `find`, `wc`, and `rg`. Resource-block counts describe source definitions; runtime resource instances can be higher because `for_each` expands subnet and route-association blocks.
+The AWS-GCP difference is 270 physical lines. The AWS artifact includes a
+load-balanced compute workload that the compute-disabled GCP pilot did not run,
+so this difference is not a measure of provider difficulty.
 
 ## Reusable conventions
 

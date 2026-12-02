@@ -60,13 +60,14 @@ Evidence:
 | Claim | Verified result | Repository evidence |
 |---|---|---|
 | GCP baseline deployment | Terraform and OpenTofu both completed validation, deployment, verification, idempotence, destroy, and cleanup. | `gcp-provider/implementation-log.md` |
-| Enterprise GCP extension | The OpenTofu pilot created six network, firewall, identity/IAM, and storage instances, produced no changes, destroyed them, and passed cleanup. | `enterprise-lite/RESULTS.md` |
+| Enterprise GCP extension | One later Terraform run and one later OpenTofu run each created six network, firewall, identity/IAM, and storage instances, passed the corrected live property verifier, produced a no-change plan, destroyed the instances, and passed cleanup. Optional compute was disabled. | `enterprise-lite/RESULTS.md`, `enterprise-lite/gcp/` |
 | Common tool source | No Terraform-specific or OpenTofu-specific GCP resource copy was required. | `enterprise-lite/gcp/` |
 | Reused conventions | Module boundaries, typed interfaces, naming, metadata intent, lifecycle, CI, verification, and cleanup patterns were reused. | `enterprise-lite/CROSS_PROVIDER_REUSE.md` |
 
 AWS and GCP resource blocks remain provider-specific. The result supports
 standardized engineering conventions and workflows across providers, not
-literal provider-neutral resource definitions.
+literal provider-neutral resource definitions. The GCP lifecycles are bounded
+pilots, not a second ten-trial performance comparison or an application test.
 
 ## 4. Hybrid-lite simulation
 

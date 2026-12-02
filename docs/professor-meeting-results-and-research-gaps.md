@@ -74,6 +74,12 @@ but repository organization, module boundaries, typed inputs and outputs,
 naming intent, verification, idempotence, cleanup, and CI conventions are
 reused.
 
+In the later credentialed enterprise-lite GCP pilots, Terraform and OpenTofu
+each created and destroyed the same six-resource, compute-disabled
+configuration. Each passed live checks of selected network, identity, IAM,
+and storage properties, produced a no-change plan, and passed cleanup. These
+are one lifecycle per engine, not repeated GCP timing trials or a tested VM.
+
 ### 5. Docker hybrid-lite simulation
 
 OpenTofu creates a private-side Docker network, a cloud-side network, isolated
