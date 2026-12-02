@@ -6,17 +6,18 @@ network_name="${2:?network name required}"
 bucket_name="${3:?bucket name required}"
 service_account="${4:?service-account email required}"
 
-if gcloud compute networks describe "${network_name}" --project "${project_id}" >/dev/null 2>&1; then
-  echo "ERROR: Network still exists: ${network_name}" >&2
-  exit 1
-fi
-if gcloud storage buckets describe "gs://${bucket_name}" >/dev/null 2>&1; then
-  echo "ERROR: Bucket still exists: ${bucket_name}" >&2
-  exit 1
-fi
-if gcloud iam service-accounts describe "${service_account}" --project "${project_id}" >/dev/null 2>&1; then
-  echo "ERROR: Service account still exists: ${service_account}" >&2
-  exit 1
-fi
+subnet_name="${network_name%-vpc}-workload"
+firewall_name="${network_name%-vpc}-internal-http"
+
+gcloud compute networks list --project "${project_id}" --format=json \
+  | jq -e --arg name "${network_name}" 'all(.[]; .name != $name)' >/dev/null
+gcloud compute networks subnets list --project "${project_id}" --format=json \
+  | jq -e --arg name "${subnet_name}" 'all(.[]; .name != $name)' >/dev/null
+gcloud compute firewall-rules list --project "${project_id}" --format=json \
+  | jq -e --arg name "${firewall_name}" 'all(.[]; .name != $name)' >/dev/null
+gcloud storage buckets list --project "${project_id}" --format=json \
+  | jq -e --arg name "${bucket_name}" 'all(.[]; .name != $name)' >/dev/null
+gcloud iam service-accounts list --project "${project_id}" --format=json \
+  | jq -e --arg email "${service_account}" 'all(.[]; .email != $email)' >/dev/null
 
 echo "GCP enterprise-lite cleanup verification passed."

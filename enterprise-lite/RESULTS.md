@@ -118,11 +118,44 @@ superiority by either tool.
 
 ## Supporting multi-cloud evidence
 
-The GCP enterprise-lite OpenTofu pilot created six network, firewall, identity,
-IAM, and storage resource instances with compute disabled. It produced a
-no-change plan, destroyed all resources, and passed cleanup verification. Both
-Terraform and OpenTofu also initialize and validate the same GCP source in CI.
-This is extensibility evidence, not a second ten-trial performance benchmark.
+The original GCP enterprise-lite OpenTofu pilot created six network, firewall,
+identity, IAM, and storage resource instances with compute disabled. On
+2 December 2026, the same infrastructure source was run again in isolated
+local workspaces with **Terraform 1.5.7** and **OpenTofu 1.10.7**, using Google
+provider **7.46.1**, project `opentofu-thesis`, and region `us-central1`.
+Each tool independently planned and created six resources, passed the live
+deployment verifier, produced a no-change plan with detailed exit code `0`,
+destroyed six resources, and left empty state. A separate GCP API-based
+cleanup check confirmed that the named network, subnet, firewall, bucket, and
+service account were absent after each run. No VM was deployed.
+
+| GCP enterprise-lite repeat, 2 December 2026 | Terraform | OpenTofu |
+|---|---:|---:|
+| Resources planned and created | 6 | 6 |
+| Live deployment verification | Passed | Passed |
+| No-change plan exit code | 0 | 0 |
+| Resources destroyed | 6 | 6 |
+| Final state addresses | 0 | 0 |
+| Independent cleanup verification | Passed | Passed |
+
+The verifier was corrected during the Terraform pilot after its first run
+looked for bucket fields under the wrong `gcloud` output names. The corrected
+check tests the VPC, private-access subnet, firewall, service account, bucket
+uniform access, public-access prevention, versioning, and bucket IAM grant.
+The first verifier failure was a test-script defect, not a deployment failure;
+the corrected live check passed for both tools. The cleanup check was also
+changed to use list APIs so an authentication or API error cannot be mistaken
+for successful resource deletion.
+
+This adds a credentialed Terraform GCP lifecycle and independently repeated
+OpenTofu live verification to the earlier static CI checks. It is still a
+bounded second-provider test, **not** a ten-trial GCP performance benchmark
+or evidence that GCP compute and application serving were tested. The raw
+plans and lifecycle logs are stored locally under
+`experiments/results/raw/gcp-enterprise-lite-terraform-pilot-2026-12-02/`
+and `experiments/results/raw/gcp-enterprise-lite-tofu-repeat-2026-12-02/`;
+these directories are intentionally excluded from Git because raw logs can
+contain account and resource identifiers.
 
 The detailed trial inventory, ranges, exclusion rules, and same-commit check
 are recorded in
